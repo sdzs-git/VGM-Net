@@ -9,5 +9,5 @@
 - Added a Python API, reproducible example, model card, and smoke tests.
 - Removed GM-Net, training code, split indices, test arrays, figures, and
   peer-review-only notes from the public inference scope.
-- Reduced software authorship metadata to Yingli Chang and Mengjie Wu.
+- Reduced software authorship metadata to Qingxue Wang and Mengjie Wu.
 
