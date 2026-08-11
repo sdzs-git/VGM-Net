@@ -4,7 +4,7 @@ type: software
 title: "VGM-Net: VTEC-Guided Grouped Multi-Task Network for Ionospheric Electron Density Profile Reconstruction"
 version: "1.0.0-rc.1"
 authors:
-  - given-names: Yingli
-    family-names: Chang
+  - given-names: Qingxue
+    family-names: Wang
   - given-names: Mengjie
     family-names: Wu
