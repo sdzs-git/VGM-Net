@@ -9,7 +9,7 @@ description = "Pretrained VGM-Net inference for five alpha-Chapman ionospheric p
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
-  {name = "Yingli Chang"},
+  {name = "Qingxue Wang"},
   {name = "Mengjie Wu"},
 ]
 dependencies = [
