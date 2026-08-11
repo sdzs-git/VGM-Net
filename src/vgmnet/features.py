@@ -1,4 +1,4 @@
-"""Input validation and feature construction for the released VGM-Net."""
+"""Input validation and feature construction for unified five-parameter inference."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ RAW_INPUT_COLUMNS: Final[list[str]] = [
 
 NUMERIC_INPUT_COLUMNS: Final[list[str]] = RAW_INPUT_COLUMNS[1:]
 
-MODEL_FEATURE_COLUMNS: Final[list[str]] = [
+GMNET_FEATURE_COLUMNS: Final[list[str]] = [
     "DOY_sin",
     "DOY_cos",
     "LT_sin",
@@ -34,8 +34,16 @@ MODEL_FEATURE_COLUMNS: Final[list[str]] = [
     "Mlon_cos",
     "F10.7",
     "Kp",
+]
+
+VGMNET_FEATURE_COLUMNS: Final[list[str]] = [
+    *GMNET_FEATURE_COLUMNS,
     "GIMVTEC",
 ]
+
+# Backward-compatible name for callers that previously imported the
+# VGM-Net-only feature order.
+MODEL_FEATURE_COLUMNS: Final[list[str]] = VGMNET_FEATURE_COLUMNS
 
 
 class InputValidationError(ValueError):
@@ -136,18 +144,20 @@ def validate_inputs(frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     )
     _validate_range(validated, "Kp", 0.0, 9.0)
 
-    invalid_vtec = validated["GIMVTEC"] <= 0.0
-    if invalid_vtec.any():
-        raise InputValidationError(
-            "Column 'GIMVTEC' must be greater than 0; invalid CSV row(s): "
-            f"{_csv_rows(invalid_vtec)}."
-        )
-
     return validated, timestamp
 
 
-def build_model_features(frame: pd.DataFrame) -> pd.DataFrame:
-    """Convert eight user-facing inputs into the 13 model features."""
+def build_model_features(
+    frame: pd.DataFrame,
+    *,
+    include_vtec: bool = True,
+) -> pd.DataFrame:
+    """Convert eight user inputs into the trained 13- or 12-feature order.
+
+    ``GIMVTEC`` remains a required routing input. When ``include_vtec`` is
+    false, its value is deliberately excluded from the returned GM-Net
+    features.
+    """
     validated, timestamp = validate_inputs(frame)
 
     day_of_year = timestamp.dt.dayofyear.to_numpy(dtype=np.float32)
@@ -188,5 +198,5 @@ def build_model_features(frame: pd.DataFrame) -> pd.DataFrame:
         },
         index=frame.index,
     )
-    return features.loc[:, MODEL_FEATURE_COLUMNS]
-
+    columns = VGMNET_FEATURE_COLUMNS if include_vtec else GMNET_FEATURE_COLUMNS
+    return features.loc[:, columns]

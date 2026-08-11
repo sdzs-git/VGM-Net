@@ -1,7 +1,9 @@
 {
   "schema_version": 1,
   "model_name": "VGM-Net",
-  "software_version": "1.0.0-rc.1",
+  "software_version": "1.0.0-rc.2",
+  "uses_vtec": true,
+  "routing_condition": "GIMVTEC > 0",
   "checkpoint_file": "vgmnet_best.pt",
   "checkpoint_sha256": "f3e7d480936db43abc6510229648c7d566d825c1592f2eefb22bd01381bec7e8",
   "raw_input_columns": [
@@ -59,4 +61,3 @@
     "longitude_encoding": "cyclical after mapping (longitude + 180) mod 360"
   }
 }
-

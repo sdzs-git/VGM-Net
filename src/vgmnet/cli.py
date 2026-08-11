@@ -1,4 +1,4 @@
-"""Command-line interface for pretrained VGM-Net inference."""
+"""Command-line interface for unified VGM-Net/GM-Net inference."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="vgmnet-predict",
         description=(
             "Infer NmF2, hmF2, H0, a1, and a2 from a prepared CSV using "
-            "the released VGM-Net checkpoint."
+            "VGM-Net when GIMVTEC > 0 and GM-Net when GIMVTEC <= 0."
         ),
     )
     parser.add_argument("--input", required=True, help="Path to the input CSV.")
@@ -40,7 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--asset-directory",
         type=Path,
-        help="Optional directory containing model_config.json, scalers.json, and the checkpoint.",
+        help="Optional directory containing both model configs, scalers, and checkpoints.",
     )
     parser.add_argument(
         "--include-input",
@@ -81,6 +81,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     print(
         f"Predicted {len(output):,} row(s) on {predictor.device}; "
+        f"VGM-Net={predictor.last_model_counts['VGM-Net']:,}, "
+        f"GM-Net={predictor.last_model_counts['GM-Net']:,}; "
         f"saved {Path(args.output).expanduser().resolve()}"
     )
     return 0
@@ -88,4 +90,3 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

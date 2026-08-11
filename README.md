@@ -1,23 +1,31 @@
 # VGM-Net
 
-VGM-Net is a pretrained VTEC-guided grouped multi-task neural network for
-inferring five alpha-Chapman ionospheric electron-density profile parameters:
-`NmF2`, `hmF2`, `H0`, `a1`, and `a2`.
+VGM-Net is a unified pretrained inference program for five alpha-Chapman
+ionospheric electron-density profile parameters: `NmF2`, `hmF2`, `H0`, `a1`,
+and `a2`. A single `GIMVTEC` input controls which released model is used for
+each row:
 
-> **Release status:** `v1.0.0-rc.1` is a public-release candidate. The
-> scientific model and inference workflow are complete, but the two authors
-> must approve an open-source license before this repository is made public.
+| `GIMVTEC` value | Model | Internal inputs |
+| --- | --- | ---: |
+| `> 0` | VGM-Net (VTEC-guided) | 13 features, including GIM VTEC |
+| `<= 0` | GM-Net (no VTEC) | 12 features; the sentinel is excluded |
 
-This repository is intentionally inference-only. It contains the final
-VGM-Net checkpoint, its fitted scalers, input validation, feature engineering,
-a command-line interface, a Python API, and a reproducible example. It does
-not contain training data, training/test split indices, or the GM-Net research
-baseline.
+This is model selection, not zero-filling: a nonpositive `GIMVTEC` value is
+never standardized or passed to VGM-Net.
+
+> **Release status:** `v1.0.0-rc.2` is a public-release candidate. Both
+> pretrained models, their fitted scalers, automatic routing, tests, and
+> examples are complete. The two authors must approve an open-source license
+> before this repository is made public.
+
+The repository is intentionally inference-only. It does not contain training
+data, training code, split indices, test arrays, or upstream raw-data
+processing.
 
 ## Quick start
 
-Python 3.10 or later is recommended.
-The release has been tested with PyTorch 2.9.1 on CPU.
+Python 3.10 or later is recommended. The release has been tested with PyTorch
+2.9.1 on CPU.
 
 ```bash
 cd VGM-Net
@@ -32,7 +40,9 @@ python predict.py \
   --output predictions.csv
 ```
 
-The output has one row per input row and five columns:
+The bundled example intentionally contains one positive, one zero, and one
+negative `GIMVTEC` value. The command reports how many rows used each model
+and writes five output columns:
 
 ```text
 NmF2,hmF2,H0,a1,a2
@@ -48,13 +58,13 @@ vgmnet-predict \
 ```
 
 Use `--device cuda` for an available CUDA device or leave the default
-`--device auto`. The included network is small enough for ordinary CPU
+`--device auto`. Both included networks are small enough for ordinary CPU
 inference.
 
-## Input schema
+## Input schema and automatic routing
 
-The input is a UTF-8 CSV with exactly one observation per row. These eight
-columns are required; any additional columns are ignored.
+The input is a UTF-8 CSV with one observation per row. These eight columns are
+required; additional columns are ignored.
 
 | Column | Unit/format | Meaning |
 | --- | --- | --- |
@@ -65,24 +75,30 @@ columns are required; any additional columns are ignored.
 | `Mlon` | degrees east | IGRF magnetic longitude, from -180 to 180 |
 | `F10.7` | sfu | F10.7 solar radio flux, greater than 0 and less than 400 |
 | `Kp` | index | Planetary Kp index, from 0 to 9 |
-| `GIMVTEC` | TECU | Interpolated GIM vertical TEC, greater than 0 |
+| `GIMVTEC` | TECU or routing sentinel | Positive GIM VTEC selects VGM-Net; zero or a negative value selects GM-Net |
 
-VGM-Net does **not** expect users to supply its 13 internal features. The
-software derives them in the original training order:
+`GIMVTEC` must always be present and numeric because it is the routing field.
+For a row without available VTEC, use `0` or a negative value. Missing values,
+`NaN`, and nonnumeric text are rejected rather than guessed.
+
+The software derives the 12 common features in the original training order:
 
 ```text
 DOY_sin, DOY_cos, LT_sin, LT_cos,
 edmaxlat, edmaxlon_sin, edmaxlon_cos,
-Mlat, Mlon_sin, Mlon_cos, F10.7, Kp, GIMVTEC
+Mlat, Mlon_sin, Mlon_cos, F10.7, Kp
 ```
 
-Local time is calculated as
-`(UTC hour + edmaxlon / 15) mod 24`. Day of year, local time, geographic
-longitude, and magnetic longitude are then cyclically encoded exactly as in
-model training.
+For VGM-Net rows, `GIMVTEC` is appended as the 13th feature. For GM-Net rows,
+it is excluded. Local time is calculated as
+`(UTC hour + edmaxlon / 15) mod 24`; day of year, local time, geographic
+longitude, and magnetic longitude are cyclically encoded exactly as in model
+training.
 
-See [examples/example_input.csv](examples/example_input.csv) and the matching
-[examples/expected_output.csv](examples/expected_output.csv).
+A CSV may mix rows from both modes. The program separates them internally,
+performs inference with the appropriate checkpoint and scaler, and restores
+the original row order. See [examples/example_input.csv](examples/example_input.csv)
+and [examples/expected_output.csv](examples/expected_output.csv).
 
 ## Output schema
 
@@ -108,39 +124,51 @@ inputs = pd.read_csv("examples/example_input.csv")
 predictor = VGMNetPredictor(device="auto")
 outputs = predictor.predict_dataframe(inputs)
 print(outputs)
+print(predictor.last_model_counts)
 ```
 
-## Packaged model
+## Packaged models
 
-- Architecture: shared MLP encoder with peak and shape branches
-- Internal inputs: 13 standardized features
-- Outputs: five standardized multi-task predictions, transformed back to
-  physical units
-- Checkpoint SHA-256:
-  `f3e7d480936db43abc6510229648c7d566d825c1592f2eefb22bd01381bec7e8`
-- Model loading uses PyTorch's restricted `weights_only=True` mode
+Both checkpoints use the same grouped multi-task architecture: a shared MLP
+encoder with peak (`NmF2`, `hmF2`, `H0`) and shape (`a1`, `a2`) branches.
+Outputs are transformed from standardized training space back to physical
+units. Model loading uses PyTorch's restricted `weights_only=True` mode and
+verifies both checkpoint hashes.
 
-Final held-out test metrics archived with the manuscript model are:
+| Model | Features | Checkpoint SHA-256 |
+| --- | ---: | --- |
+| VGM-Net | 13 | `f3e7d480936db43abc6510229648c7d566d825c1592f2eefb22bd01381bec7e8` |
+| GM-Net | 12 | `9a2ff0cb1be8aaadc0ae67695ab08d9d23507364e8bd272325c88d7738bd2f46` |
 
-| Parameter | RMSE | Pearson R |
-| --- | ---: | ---: |
-| `NmF2` | 103347.60 electrons cm^-3 | 0.9741 |
-| `hmF2` | 17.3818 km | 0.9290 |
-| `H0` | 7.5360 km | 0.8524 |
-| `a1` | 0.03190 | 0.6794 |
-| `a2` | 0.14793 | 0.6483 |
+Final held-out test metrics archived with the manuscript models are:
+
+| Model | Parameter | RMSE | Pearson R |
+| --- | --- | ---: | ---: |
+| VGM-Net | `NmF2` | 103347.60 electrons cm^-3 | 0.9741 |
+| VGM-Net | `hmF2` | 17.3818 km | 0.9290 |
+| VGM-Net | `H0` | 7.5360 km | 0.8524 |
+| VGM-Net | `a1` | 0.03190 | 0.6794 |
+| VGM-Net | `a2` | 0.14793 | 0.6483 |
+| GM-Net | `NmF2` | 145051.04 electrons cm^-3 | 0.9487 |
+| GM-Net | `hmF2` | 18.4639 km | 0.9194 |
+| GM-Net | `H0` | 7.7479 km | 0.8432 |
+| GM-Net | `a1` | 0.03246 | 0.6648 |
+| GM-Net | `a2` | 0.14988 | 0.6364 |
 
 These figures come from the fixed random test split used for the associated
-manuscript and should not be interpreted as performance guarantees for every
-location, time, data source, or space-weather condition.
+manuscript and are not performance guarantees for every location, time, data
+source, or space-weather condition.
 
 ## Scope and limitations
 
 - This release performs pretrained inference; it is not a raw-data processing
   or model-training repository.
-- Users must obtain or compute magnetic coordinates, F10.7, Kp, and GIM VTEC.
-- Predictions outside the training distribution may be unreliable. The input
-  checks only enforce basic physical and formatting constraints.
+- Users must obtain or compute magnetic coordinates, F10.7, and Kp. GIM VTEC
+  is additionally required only when selecting VGM-Net.
+- A nonpositive VTEC sentinel means “use GM-Net”; it is not a physical VTEC
+  observation and is not passed into the model.
+- Predictions outside the training distribution may be unreliable. Input
+  checks enforce basic physical and formatting constraints only.
 - The software does not estimate predictive uncertainty.
 - It is research software and is not intended as an operational safety or
   navigation product.
@@ -153,6 +181,10 @@ Further provenance and limitations are documented in
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+The suite verifies both artifact checksums and scaler dimensions, positive and
+nonpositive routing, mixed-row order preservation, feature construction, and
+reproduction of the bundled expected output.
 
 ## Citation
 

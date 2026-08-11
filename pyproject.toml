@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vgm-net"
-version = "1.0.0rc1"
-description = "Pretrained VGM-Net inference for five alpha-Chapman ionospheric profile parameters"
+version = "1.0.0rc2"
+description = "Unified VGM-Net/GM-Net inference for five alpha-Chapman ionospheric profile parameters"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [

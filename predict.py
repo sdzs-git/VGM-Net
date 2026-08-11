@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Repository-local entry point for VGM-Net inference."""
+"""Repository-local entry point for unified VGM-Net/GM-Net inference."""
 
 from __future__ import annotations
 
@@ -17,4 +17,3 @@ from vgmnet.cli import main  # noqa: E402
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
