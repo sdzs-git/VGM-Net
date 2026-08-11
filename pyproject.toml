@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vgm-net"
+version = "1.0.0rc1"
+description = "Pretrained VGM-Net inference for five alpha-Chapman ionospheric profile parameters"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+  {name = "Yingli Chang"},
+  {name = "Mengjie Wu"},
+]
+dependencies = [
+  "numpy>=1.24,<3",
+  "pandas>=2.0,<3",
+  "torch>=2.9.1,<2.10",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Atmospheric Science",
+]
+
+[project.scripts]
+vgmnet-predict = "vgmnet.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+vgmnet = ["assets/*.json", "assets/*.pt"]

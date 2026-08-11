@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use VGM-Net, please cite this software and the associated manuscript."
+type: software
+title: "VGM-Net: VTEC-Guided Grouped Multi-Task Network for Ionospheric Electron Density Profile Reconstruction"
+version: "1.0.0-rc.1"
+authors:
+  - given-names: Yingli
+    family-names: Chang
+  - given-names: Mengjie
+    family-names: Wu

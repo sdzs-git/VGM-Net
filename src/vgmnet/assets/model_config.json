@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "model_name": "VGM-Net",
+  "software_version": "1.0.0-rc.1",
+  "checkpoint_file": "vgmnet_best.pt",
+  "checkpoint_sha256": "f3e7d480936db43abc6510229648c7d566d825c1592f2eefb22bd01381bec7e8",
+  "raw_input_columns": [
+    "UT_DateTime",
+    "edmaxlat",
+    "edmaxlon",
+    "Mlat",
+    "Mlon",
+    "F10.7",
+    "Kp",
+    "GIMVTEC"
+  ],
+  "feature_columns": [
+    "DOY_sin",
+    "DOY_cos",
+    "LT_sin",
+    "LT_cos",
+    "edmaxlat",
+    "edmaxlon_sin",
+    "edmaxlon_cos",
+    "Mlat",
+    "Mlon_sin",
+    "Mlon_cos",
+    "F10.7",
+    "Kp",
+    "GIMVTEC"
+  ],
+  "target_columns": [
+    "NmF2",
+    "hmF2",
+    "H0",
+    "a1",
+    "a2"
+  ],
+  "target_units": {
+    "NmF2": "electrons cm^-3",
+    "hmF2": "km",
+    "H0": "km",
+    "a1": "dimensionless",
+    "a2": "dimensionless"
+  },
+  "architecture": {
+    "shared_hidden": 256,
+    "shared_layers": 2,
+    "peak_hidden": 256,
+    "peak_mid": 128,
+    "shape_hidden": 256,
+    "shape_mid": 128,
+    "dropout": 0.1
+  },
+  "feature_engineering": {
+    "day_of_year_period": 365.25,
+    "local_time_period_hours": 24.0,
+    "local_time_formula": "(UTC_hour + edmaxlon / 15) mod 24",
+    "longitude_encoding": "cyclical after mapping (longitude + 180) mod 360"
+  }
+}
+
