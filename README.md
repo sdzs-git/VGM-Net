@@ -162,7 +162,7 @@ be added after acceptance.
 
 ## Authors
 
-- Yingli Chang
+- Qingxue Wang
 - Mengjie Wu
 
 ## License
